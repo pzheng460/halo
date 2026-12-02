@@ -43,6 +43,15 @@ theorem packedRows_le_column_union (batch length targets columns : Nat) (hb : 0 
 
 def logitBytes (rows vocab elementBytes : Nat) : Nat := rows * (vocab * elementBytes)
 
+/-- On the tiled CE path, one FP32 copy of the scores for a contiguous token block
+    has at most this payload. BF16 output scores, gradients, native kernel scratch
+    and model activations contribute separately to the measured GPU peak. -/
+theorem tile_fp32_payload_bound (rows tileRows vocab : Nat) :
+    logitBytes (min rows tileRows) vocab 4 ≤ logitBytes tileRows vocab 4 :=
+  Nat.mul_le_mul_right (vocab * 4) (Nat.min_le_right rows tileRows)
+
+example : logitBytes 1024 151936 4 = 622329856 := by decide
+
 theorem payload_saved (rows kept vocab elementBytes : Nat) :
     logitBytes rows vocab elementBytes - logitBytes kept vocab elementBytes =
     (rows - kept) * (vocab * elementBytes) := (Nat.sub_mul ..).symm

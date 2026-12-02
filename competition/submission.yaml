@@ -34,7 +34,7 @@ partner_tracks: []
 title: "Qwen3-4B LoRA SFT throughput and peak GPU memory"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Test whether projecting only the positions needed for the supervised next-token loss reduces peak GPU memory during Qwen3 LoRA training."
+description: "Reduce peak GPU memory during Qwen3 LoRA training by projecting only supervised predictions and computing their cross-entropy in checkpointed blocks of 1024 positions."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -155,10 +155,28 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: ["competition/opt_hf_baseline.json", "competition/experiments/supervised_head/measurements.json", "competition/experiments/supervised_head/projection_window.json"]
+artifacts:
+  - "competition/opt_hf_baseline.json"
+  - "competition/experiments/supervised_head/measurements.json"
+  - "competition/experiments/supervised_head/projection_window.json"
+  - "competition/experiments/supervised_head/long_context.json"
+  - "competition/experiments/supervised_head/capacity_boundary.json"
 agents: [{name: "Codex", model: "GPT-6"}]
-notes: "The second 100-step baseline launch measured 1953.85 tokens/s/GPU and 9.35 GiB peak allocated. A separate 16-step pilot on one H100 ran each version three times at batch size 1, seed 42. At length 1024, throughput went from 2760 to 2716 tokens/s/GPU and peak allocated from 9.35 to 9.29 GiB. At length 8192, throughput went from 11526 to 11665 tokens/s/GPU and peak allocated from 16.74 to 15.95 GiB. Both throughput changes fell within the reference noise bands. Both lengths passed the reference loss checks over the pilot steps."
-limitations: "The opt-in trainer supports single-GPU Qwen3 next-token training with multiple examples per batch. The full-length paired runs and remaining required sequence lengths and batch sizes are pending."
+notes: >-
+  The second 100-step baseline launch measured 1953.85 tokens/s/GPU and 9.35 GiB peak allocated.
+  The H100 pilots used seed 42, measuring from step 6. In the 16-step pilot with three repeats per side,
+  1024x1 went from 2760 to 2716 tokens/s and 9.35 to 9.29 GiB, and 8192x1 from 11526 to 11665 tokens/s and
+  16.74 to 15.95 GiB. Both speed changes fell within noise. In the 10-step pilot with two repeats per side,
+  16384x1 went from 9812 to 9875 tokens/s and 25.18 to 23.13 GiB, 16384x4 from 10153 to 10247 tokens/s and
+  75.82 to 65.80 GiB, 32768x1 from 7410 to 7500 tokens/s and 42.07 to 37.80 GiB, and 32768x2 from 7569 to
+  7614 tokens/s and 75.83 to 65.88 GiB. Matching batches and losses passed the reference checks throughout.
+  A separate exact H100 ran one eight-step launch per variant and point. At 16384x4 the original and tiled
+  implementations used 75.82 and 50.57 GiB, at 10197 and 10103 tokens/s. Loss, entropy and accuracy passed
+  the reference tolerance checks on identical batches. At 16384x5 the original ran out of memory.
+  Compact used 78.34 GiB at 10273 tokens/s and tiled used 59.84 GiB at 10083 tokens/s.
+  At 32768x3 the original and compact versions ran out of memory. Tiled completed all eight steps at
+  70.01 GiB and 7524 tokens/s. The optimized batch sizes reached at least five at 16K and three at 32K.
+limitations: "The opt-in trainer supports single-GPU Qwen3 next-token training. The standard reference command still runs the original trainer. The short capacity probes do not establish a speedup. Batches above the 65536-token reference cap are exploratory. The full-length paired runs and remaining required points are pending."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

@@ -17,18 +17,33 @@ update this file in the same commit as the manifest, and state no number here th
 
 The transformer keeps each full UltraChat sequence and its attention mask. At the vocabulary projection, the trainer gathers the hidden states that predict supervised tokens from all examples into one sequence. A single final position preserves Qwen's causal label shift. Examples with different response lengths can share a batch without padding their projected outputs.
 
+The tiled trainer also computes the native cross-entropy in blocks of 1024 token rows and recomputes each block during backward. It shifts labels once and normalizes by the supervised count for the entire batch. Halo still receives the original BF16 output scores for accuracy and entropy.
+
 ## Result
 
 The second 100-step baseline launch reached 1953.85 tokens/s/GPU and 9.35 GiB of peak allocated GPU memory. [Baseline measurements](opt_hf_baseline.json)
 
-In a separate 16-step pilot on one H100, each version ran three times with batch size 1 and seed 42. Rates are medians. Memory is the maximum allocated across repeats.
+Both versions ran on the same H100 within each pilot, with seed 42. Rates are medians across repeats, measured from step 6. Memory is the maximum allocated across repeats.
 
-| Sequence length | Original tokens/s/GPU | Pilot tokens/s/GPU | Original peak GiB | Pilot peak GiB |
-| ---: | ---: | ---: | ---: | ---: |
-| 1024 | 2760 | 2716 | 9.35 | 9.29 |
-| 8192 | 11526 | 11665 | 16.74 | 15.95 |
+| Length × batch | Steps | Repeats per version | Original tokens/s | Compact tokens/s | Original GiB | Compact GiB |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1024 × 1 | 16 | 3 | 2760 | 2716 | 9.35 | 9.29 |
+| 8192 × 1 | 16 | 3 | 11526 | 11665 | 16.74 | 15.95 |
+| 16384 × 1 | 10 | 2 | 9812 | 9875 | 25.18 | 23.13 |
+| 16384 × 4 | 10 | 2 | 10153 | 10247 | 75.82 | 65.80 |
+| 32768 × 1 | 10 | 2 | 7410 | 7500 | 42.07 | 37.80 |
+| 32768 × 2 | 10 | 2 | 7569 | 7614 | 75.83 | 65.88 |
 
-At both lengths, the versions trained on the same batches, passed the reference loss tolerances over the pilot steps, and fell within the reference throughput noise bands. [Paired measurements](experiments/supervised_head/measurements.json)
+The versions trained on identical batches and passed the reference loss checks at every point. The two short lengths fell within the throughput noise bands. At both long lengths, both versions trained at the reference row's batch cap. [Short-context trials](experiments/supervised_head/measurements.json) · [Long-context trials](experiments/supervised_head/long_context.json)
+
+On a second H100, each variant ran once for eight steps. At 16384 × 4 the original used 75.82 GiB and the tiled version used 50.57 GiB. Throughput over steps 6–8 was 10197 and 10103 tokens/s, respectively. The same batches passed the loss, entropy and accuracy tolerance checks. The larger exploratory batches exceed the reference cap of 65536 input tokens per step. [Capacity trials](experiments/supervised_head/capacity_boundary.json)
+
+| Length × batch | Original GiB | Compact GiB | Compact + tiled GiB |
+| --- | ---: | ---: | ---: |
+| 16384 × 5 | OOM | 78.34 | 59.84 |
+| 32768 × 3 | OOM | OOM | 70.01 |
+
+At 16384 × 5 compact and tiled reached 10273 and 10083 tokens/s. At 32768 × 3 tiled completed all eight steps at 7524 tokens/s. The baseline ran out of memory at both shapes, so a baseline loss comparison is available only at 16384 × 4 in this pilot.
 
 The standalone trainer reproduced the predicted reduction at the output of the vocabulary projection on the same training batches. [Per-step H100 tensor shapes, dtypes and bytes](experiments/supervised_head/projection_window.json)
 
@@ -52,8 +67,17 @@ To train with the compact output head directly, pass a Halo recipe to the traini
 ```bash
 python -m competition.experiments.supervised_head.train \
   examples/sft/qwen3/qwen3-4b-ultrachat-lora.yaml \
-  --per_device_train_batch_size=1 --train_on_completions_only=true --report_to=none
+  --per_device_train_batch_size=4 --train_on_completions_only=true --report_to=none
 ```
+
+Use `competition.experiments.supervised_head.train_tiled` in the same command for checkpointed cross-entropy. To rerun the capacity comparison on one H100, set `BASE_TREE` to a clean checkout of the manifest's base commit and choose a new scratch directory.
+
+```bash
+python -m competition.experiments.supervised_head.capacity --base-tree "$BASE_TREE" \
+  --root /tmp/halo-long-context --steps 10 --repeats 2
+```
+
+For the eight-step boundary trials, use `--steps 8 --repeats 1` and set `REF_SIGNALS=entropy,mean_token_accuracy` in the environment. In separate scratch directories, use `--points 16384x4 --variants base tiled` and `--points 16384x5 32768x3 --variants base compact tiled`.
 
 Verify the model estimates and the per-step H100 output shapes against the saved measurements.
 
@@ -69,7 +93,7 @@ lean --run competition/experiments/supervised_head/Performance.lean
 
 ## Limits
 
-The opt-in trainer supports single-GPU Qwen3 next-token training with multiple examples per batch. Full-length paired runs and the remaining required sequence lengths and batch sizes are pending.
+The opt-in trainer supports single-GPU Qwen3 next-token training. The standard reference command still runs the original trainer. Full-length paired runs and the remaining required test points are pending.
 
 <!-- Where it does not help, what it costs, what you did not test. -->
 
