@@ -1,0 +1,90 @@
+{
+  "base_commit": "a7d02b5d56f41fd53ab51a26f8fa7770c5405388",
+  "image": "public.ecr.aws/whitecircle/halo@sha256:aaeab65bf047504335f83964f88e41575e0d7d4b7e3562392b68f297701425c5",
+  "platform": "Modal",
+  "model": "Qwen/Qwen3-4B-Instruct-2507",
+  "seed": 42,
+  "measured_steps": [
+    6,
+    100
+  ],
+  "command": "python scripts/benchmarks/reference/compare.py measure qwen3-4b-sft-lora-1gpu --point 1024x1",
+  "runs": {
+    "cold": {
+      "row": "qwen3-4b-sft-lora-1gpu",
+      "point": "1024x1",
+      "unit": "tokens/s/GPU",
+      "rate": 1945.002294220868,
+      "seconds": 142.7,
+      "peak_mem_allocated_gib": 9.348709106445312,
+      "peak_mem_reserved_gib": 9.55078125,
+      "time_to_first_step_s": 86.84323954582214,
+      "batch_digests_sha256": "dd08cced5e27ebe2ea9468ae38d88504e12759f66e60c9683ad313e65c1d16cd",
+      "step1_loss": 2.1129276752471924,
+      "last_step": 100,
+      "last_loss": 0.8385729789733887,
+      "world_size": 1,
+      "gpu_name": "NVIDIA H100 80GB HBM3",
+      "data_sha256": {
+        "1024": "af9fa71ae6e5035dc57e4c6cfe2395c6565dec0950882922481ad56a6b500707"
+      },
+      "kit": {
+        "scripts/benchmarks/reference/compare.py": "af0132c8bb5e22af442f33d06b2635ad772e9ec07a3c3cfb104d7b98ea1ae0e5",
+        "scripts/benchmarks/reference/rows.py": "f8890ecdb335604fb2ef3df6d0dbc51a9238c5565615f95515a8ab1033f9318c",
+        "scripts/benchmarks/reference/provenance.py": "553e9f40d02d8c727bbe8f4635ae7aa64e927f99bb157a9f80e8522a05d20f96",
+        "scripts/benchmarks/reference/launching.py": "80251ea5858fa3f446246852eea828fa3d76773bf2801531199443b9a0b5f7ab",
+        "scripts/benchmarks/reference/judging.py": "5cd05497cae182165d08fc77739e444184015c86052e82c104ed2581ae4d9515",
+        "scripts/benchmarks/reference/recording.py": "a9ffaf654caaa881016327f1d7cbf265994211cf43dd41eae07d69a141ace2f4",
+        "scripts/benchmarks/reference/data.py": "362c2a4c1d00b01ba92c6a8ba2e56e7fb710e737ff46608896fa5401ea8a1467",
+        "scripts/benchmarks/reference/canonical.py": "23643b8fdcfc31b2efe2148dccffdbbd1658087a6bc4b14368d4751742bedca6",
+        "scripts/benchmarks/reference/preference_data.py": "18c08847fd72cb9c364bb34715d84b2d222fc8870c9ef047de09bf306d1efb1b",
+        "scripts/benchmarks/reference/labelled_data.py": "454620aa8ae02a29c9a3801d29717386c015dbc7b62443d75bca84c6eb307ca3",
+        "scripts/benchmarks/reference/rollouts.py": "480a2b3820b3d0c3a179b339754416ca31ff12cca4e238d1a27c3d38acfa4d94",
+        "scripts/benchmarks/reference/preparation.py": "d3235c64978d41681f13a056fabd923a1853521a6a7c0919638ae813c3ee651c",
+        "scripts/benchmarks/reference/rl_metrics.py": "05adb2a246f187efbce619390be0b23291da627c2f027f16081be3c21da5cce5",
+        "scripts/benchmarks/reference/rows.yaml": "b766e790f63eb0b9a1d607a497887c1c917126e6024c06954a90d426abdb8da0",
+        "tests/common/equivalence/revisions.py": "ee072139f45697a0062d16a32bdf119b2ee20b63ce30dc75e2ea1adb72c6be35",
+        "tests/common/ports.py": "eb1942d103a5a4d40765d53487b1f46d11b1b66de236f0870c9ad4e649248935",
+        "scripts/benchmarks/reference/configs/qwen3-4b-sft-lora-1gpu.yaml": "afe1620ff0695aba0e5f547f93af22d9004c140338a1a8be27271d97066d7cb0"
+      }
+    },
+    "warm": {
+      "row": "qwen3-4b-sft-lora-1gpu",
+      "point": "1024x1",
+      "unit": "tokens/s/GPU",
+      "rate": 1953.8489171905144,
+      "seconds": 104.7,
+      "peak_mem_allocated_gib": 9.348709106445312,
+      "peak_mem_reserved_gib": 9.55078125,
+      "time_to_first_step_s": 48.901068449020386,
+      "batch_digests_sha256": "dd08cced5e27ebe2ea9468ae38d88504e12759f66e60c9683ad313e65c1d16cd",
+      "step1_loss": 2.1129276752471924,
+      "last_step": 100,
+      "last_loss": 0.8363975882530212,
+      "world_size": 1,
+      "gpu_name": "NVIDIA H100 80GB HBM3",
+      "data_sha256": {
+        "1024": "af9fa71ae6e5035dc57e4c6cfe2395c6565dec0950882922481ad56a6b500707"
+      },
+      "kit": {
+        "scripts/benchmarks/reference/compare.py": "af0132c8bb5e22af442f33d06b2635ad772e9ec07a3c3cfb104d7b98ea1ae0e5",
+        "scripts/benchmarks/reference/rows.py": "f8890ecdb335604fb2ef3df6d0dbc51a9238c5565615f95515a8ab1033f9318c",
+        "scripts/benchmarks/reference/provenance.py": "553e9f40d02d8c727bbe8f4635ae7aa64e927f99bb157a9f80e8522a05d20f96",
+        "scripts/benchmarks/reference/launching.py": "80251ea5858fa3f446246852eea828fa3d76773bf2801531199443b9a0b5f7ab",
+        "scripts/benchmarks/reference/judging.py": "5cd05497cae182165d08fc77739e444184015c86052e82c104ed2581ae4d9515",
+        "scripts/benchmarks/reference/recording.py": "a9ffaf654caaa881016327f1d7cbf265994211cf43dd41eae07d69a141ace2f4",
+        "scripts/benchmarks/reference/data.py": "362c2a4c1d00b01ba92c6a8ba2e56e7fb710e737ff46608896fa5401ea8a1467",
+        "scripts/benchmarks/reference/canonical.py": "23643b8fdcfc31b2efe2148dccffdbbd1658087a6bc4b14368d4751742bedca6",
+        "scripts/benchmarks/reference/preference_data.py": "18c08847fd72cb9c364bb34715d84b2d222fc8870c9ef047de09bf306d1efb1b",
+        "scripts/benchmarks/reference/labelled_data.py": "454620aa8ae02a29c9a3801d29717386c015dbc7b62443d75bca84c6eb307ca3",
+        "scripts/benchmarks/reference/rollouts.py": "480a2b3820b3d0c3a179b339754416ca31ff12cca4e238d1a27c3d38acfa4d94",
+        "scripts/benchmarks/reference/preparation.py": "d3235c64978d41681f13a056fabd923a1853521a6a7c0919638ae813c3ee651c",
+        "scripts/benchmarks/reference/rl_metrics.py": "05adb2a246f187efbce619390be0b23291da627c2f027f16081be3c21da5cce5",
+        "scripts/benchmarks/reference/rows.yaml": "b766e790f63eb0b9a1d607a497887c1c917126e6024c06954a90d426abdb8da0",
+        "tests/common/equivalence/revisions.py": "ee072139f45697a0062d16a32bdf119b2ee20b63ce30dc75e2ea1adb72c6be35",
+        "tests/common/ports.py": "eb1942d103a5a4d40765d53487b1f46d11b1b66de236f0870c9ad4e649248935",
+        "scripts/benchmarks/reference/configs/qwen3-4b-sft-lora-1gpu.yaml": "afe1620ff0695aba0e5f547f93af22d9004c140338a1a8be27271d97066d7cb0"
+      }
+    }
+  }
+}

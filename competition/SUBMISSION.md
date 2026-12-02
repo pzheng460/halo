@@ -19,6 +19,8 @@ This branch targets the speed and peak GPU memory of LoRA supervised fine-tuning
 
 ## Result
 
+The second baseline launch reached 1953.85 tokens/s/GPU and 9.35 GiB of peak allocated GPU memory. The run records include the batch digests, losses and reference kit file hashes. [Baseline measurements](opt_hf_baseline.json)
+
 <!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
 count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
 
@@ -35,6 +37,8 @@ python scripts/benchmarks/reference/compare.py measure qwen3-4b-sft-lora-1gpu --
 <!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
 
 ## Limits
+
+The measurements cover the base commit at one sequence length and batch size. A speedup or memory saving requires a comparison with optimized code.
 
 <!-- Where it does not help, what it costs, what you did not test. -->
 
