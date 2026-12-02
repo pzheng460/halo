@@ -3,7 +3,7 @@
 import json
 
 import torch
-from probe import select_projection_inputs
+from projection import select_projection_inputs
 from transformers import Qwen3Config, Qwen3ForCausalLM
 
 

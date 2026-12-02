@@ -30,6 +30,8 @@ In a separate 16-step pilot on one H100, each version ran three times with batch
 
 At both lengths, the versions trained on the same batches, passed the reference loss tolerances over the pilot steps, and fell within the reference throughput noise bands. [Paired measurements](experiments/supervised_head/measurements.json)
 
+The standalone trainer reproduced the predicted reduction at the output of the vocabulary projection on the same training batches. [Per-step H100 tensor shapes, dtypes and bytes](experiments/supervised_head/projection_window.json)
+
 <!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
 count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
 
@@ -45,6 +47,20 @@ Run the paired pilot from the checkout root on the Halo image.
 python competition/experiments/supervised_head/run_probe.py --root /tmp/halo-supervised-head
 ```
 
+To train with the compact output head directly, pass a Halo recipe to the training module.
+
+```bash
+python -m competition.experiments.supervised_head.train \
+  examples/sft/qwen3/qwen3-4b-ultrachat-lora.yaml \
+  --per_device_train_batch_size=1 --train_on_completions_only=true --report_to=none
+```
+
+Verify the model estimates and the per-step H100 output shapes against the saved measurements.
+
+```bash
+lean --run competition/experiments/supervised_head/Performance.lean
+```
+
 <!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
 
 ## What it builds on
@@ -53,7 +69,7 @@ python competition/experiments/supervised_head/run_probe.py --root /tmp/halo-sup
 
 ## Limits
 
-Only the experimental launcher enables the change. Full-length paired runs and the remaining required sequence lengths and batch sizes are pending.
+The opt-in trainer supports single-GPU Qwen3 next-token training at batch size one. Full-length paired runs and the remaining required sequence lengths and batch sizes are pending.
 
 <!-- Where it does not help, what it costs, what you did not test. -->
 

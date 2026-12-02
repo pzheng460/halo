@@ -155,10 +155,10 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
-artifacts: ["competition/opt_hf_baseline.json", "competition/experiments/supervised_head/measurements.json"]
+artifacts: ["competition/opt_hf_baseline.json", "competition/experiments/supervised_head/measurements.json", "competition/experiments/supervised_head/projection_window.json"]
 agents: [{name: "Codex", model: "GPT-6"}]
 notes: "The second 100-step baseline launch measured 1953.85 tokens/s/GPU and 9.35 GiB peak allocated. A separate 16-step pilot on one H100 ran each version three times at batch size 1, seed 42. At length 1024, throughput went from 2760 to 2716 tokens/s/GPU and peak allocated from 9.35 to 9.29 GiB. At length 8192, throughput went from 11526 to 11665 tokens/s/GPU and peak allocated from 16.74 to 15.95 GiB. Both throughput changes fell within the reference noise bands. Both lengths passed the reference loss checks over the pilot steps."
-limitations: "The supervised-position output head runs only through the experimental launcher at batch size 1. The full-length paired runs and remaining required sequence lengths and batch sizes are pending."
+limitations: "The opt-in trainer supports single-GPU Qwen3 next-token training at batch size 1. The full-length paired runs and remaining required sequence lengths and batch sizes are pending."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
 # Every value under `extra` is a quoted string.

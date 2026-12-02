@@ -11,35 +11,28 @@ import torch
 sys.path.insert(0, str(Path.cwd() / "scripts/benchmarks/reference"))
 
 
-def select_projection_inputs(inputs):
-    """Retain every supervised prediction and a final ignored position for HF's internal shift."""
-    labels = inputs["labels"]
-    if labels.shape[0] != 1:
-        raise ValueError("This experiment tests batch 1")
-    targets = labels[0, 1:]
-    positions = (targets != -100).nonzero(as_tuple=True)[0]
-    if not positions.numel():
-        return inputs
-    final_position = labels.new_tensor([labels.shape[1] - 1])
-    return {
-        **inputs,
-        "logits_to_keep": torch.cat([positions, final_position]),
-        "labels": torch.cat([labels.new_full((1, 1), -100), targets[positions].unsqueeze(0)], dim=1),
-    }
-
-
-def install_probe(variant, instrument, folder):
-    # Keep the tensor-only alignment check independent of Halo's training entry point.
+def install_probe(instrument, folder):
     from halo.trainers import sft  # noqa: PLC0415
     from halo.trainers.distributed_trainer import DistributedTrainerMixin  # noqa: PLC0415
 
     trainer_class = sft.DistributedSFTTrainer
-    original_compute = trainer_class.compute_loss
     original_step = DistributedTrainerMixin.training_step
     original_metrics = sft._record_loss_metrics
     state = {"step": 0, "active": False}
     profiles = []
+    projection_outputs = []
     logged_metrics = []
+
+    def record_projection(_module, _args, logits):
+        # Tensor metadata only: retaining the tensor here would change peak GPU memory.
+        projection_outputs.append(
+            {
+                "step": state["step"],
+                "shape": list(logits.shape),
+                "dtype": str(logits.dtype),
+                "bytes": logits.numel() * logits.element_size(),
+            }
+        )
 
     def timed(name, func):
         @functools.wraps(func)
@@ -60,19 +53,6 @@ def install_probe(variant, instrument, folder):
 
         return inner
 
-    @functools.wraps(original_compute)
-    def compute(self, model, inputs, return_outputs=False, num_items_in_batch=None):
-        if variant == "compact":
-            if (
-                not model.training
-                or return_outputs
-                or self.label_smoother is not None
-                or self.compute_loss_func is not None
-            ):
-                raise ValueError("Expected the reference row's ordinary, loss-only training path")
-            inputs = select_projection_inputs(inputs)
-        return original_compute(self, model, inputs, return_outputs, num_items_in_batch)
-
     def step(self, model, inputs, num_items_in_batch=None):
         state["step"] += 1
         step_id = state["step"]
@@ -80,6 +60,7 @@ def install_probe(variant, instrument, folder):
         if instrument and step_id == 1:
             causal = next(m for m in model.modules() if type(m).__name__ == "Qwen3ForCausalLM")
             causal.lm_head.forward = timed("projection", causal.lm_head.forward)
+            causal.lm_head.register_forward_hook(record_projection)
             causal.loss_function = timed("loss", causal.loss_function)
             state["forward"] = f"{type(causal).__module__}.{type(causal).__name__}"
             state["liger"] = getattr(causal.config, "_halo_liger_applied_config", {})
@@ -127,7 +108,6 @@ def install_probe(variant, instrument, folder):
         return out
 
     trainer_class.log = log
-    trainer_class.compute_loss = compute
     if instrument:
         sft._record_loss_metrics = timed("metrics", original_metrics)
         DistributedTrainerMixin.training_step = step
@@ -137,6 +117,7 @@ def install_probe(variant, instrument, folder):
             json.dumps(
                 {
                     "profiles": profiles,
+                    "projection_outputs": projection_outputs,
                     "forward": state.get("forward"),
                     "liger": state.get("liger"),
                     "logged_metrics": logged_metrics,
@@ -151,6 +132,6 @@ if __name__ == "__main__":
     import recording
 
     folder = Path(os.environ["REF_OUT"]).parent
-    save = install_probe(os.environ["PROBE_VARIANT"], os.environ["PROBE_INSTRUMENT"] == "1", folder)
+    save = install_probe(os.environ["PROBE_INSTRUMENT"] == "1", folder)
     recording.main()
     save()

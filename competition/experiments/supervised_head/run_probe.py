@@ -75,6 +75,7 @@ def main():
         os.environ,
     )
     outputs = {}
+    projection_trials = []
     for rep in range(1, args.repeats + 1):
         for size in sizes if rep % 2 else tuple(reversed(sizes)):
             variants = ("base", "compact") if (rep + (size == 8192)) % 2 else ("compact", "base")
@@ -87,7 +88,6 @@ def main():
                     **os.environ,
                     **values,
                     **row["env"],
-                    "PROBE_VARIANT": variant,
                     "PROBE_INSTRUMENT": str(int(rep == 1)),
                     "HF_DATASETS_CACHE": str(run_dir / "datasets"),
                 }
@@ -99,7 +99,7 @@ def main():
                     [
                         sys.executable,
                         str(HERE / "probe.py"),
-                        row["script"],
+                        row["script"] if variant == "base" else str((HERE / "train.py").relative_to(Path.cwd())),
                         str(config),
                         *launch_overrides(row, yaml.safe_load(tmpl)),
                     ],
@@ -142,7 +142,24 @@ def main():
                 if size in outputs:
                     assert outputs[size] == metrics["batch_sha256"]
                 outputs[size] = metrics["batch_sha256"]
+                if rep == 1:
+                    projection_trials.append(
+                        {
+                            key: metrics[key]
+                            for key in (
+                                "seq",
+                                "variant",
+                                "batch_sha256",
+                                "num_steps",
+                                "measured_from_step",
+                                "gpu_name",
+                                "projection_outputs",
+                            )
+                        }
+                    )
                 print("TRIAL " + json.dumps(metrics, separators=(",", ":")), flush=True)
+    trace = {"reference_row": ROW, "model": row["model"]["id"], "trials": projection_trials}
+    (root / "projection_window.json").write_text(json.dumps(trace, indent=2) + "\n")
 
 
 if __name__ == "__main__":

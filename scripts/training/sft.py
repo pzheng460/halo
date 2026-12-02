@@ -291,7 +291,9 @@ def _prepare_vlm_data(
     return ds["train"], ds["test"], None, collator
 
 
-def main():
+def main(trainer_cls=None):
+    if trainer_cls is None:
+        trainer_cls = DistributedSFTTrainer
     args, sft_config, model_config, dist_args = parse_script_args(
         SFTScriptArguments, SFTConfig, ModelArguments, ParallelismArguments
     )
@@ -363,7 +365,7 @@ def main():
         model_config,
         dist_args,
         script_prefix=f"sft{'-vlm' if is_vlm_checkpoint and not args.text_only_model else ''}",
-        trainer_cls=DistributedSFTTrainer,
+        trainer_cls=trainer_cls,
         supports_init_from_scratch=True,
     )
     parallelism_config = context.parallelism_config
@@ -523,7 +525,7 @@ def main():
 
     barrier()
 
-    trainer = DistributedSFTTrainer(
+    trainer = trainer_cls(
         model=model,
         args=sft_config,
         train_dataset=train_dataset,

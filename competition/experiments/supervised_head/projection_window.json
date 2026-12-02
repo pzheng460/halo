@@ -1,0 +1,686 @@
+{
+  "reference_row": "qwen3-4b-sft-lora-1gpu",
+  "model": "Qwen/Qwen3-4B-Instruct-2507",
+  "trials": [
+    {
+      "seq": 1024,
+      "variant": "base",
+      "batch_sha256": "fe9fa415879945773e838fd2c50eec7e31ba141c3589a48ed1617f9f1826073b",
+      "num_steps": 16,
+      "measured_from_step": 6,
+      "gpu_name": "NVIDIA H100 80GB HBM3",
+      "projection_outputs": [
+        {
+          "step": 1,
+          "shape": [
+            1,
+            1024,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 311164928
+        },
+        {
+          "step": 2,
+          "shape": [
+            1,
+            1024,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 311164928
+        },
+        {
+          "step": 3,
+          "shape": [
+            1,
+            1024,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 311164928
+        },
+        {
+          "step": 4,
+          "shape": [
+            1,
+            1024,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 311164928
+        },
+        {
+          "step": 5,
+          "shape": [
+            1,
+            1024,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 311164928
+        },
+        {
+          "step": 6,
+          "shape": [
+            1,
+            1024,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 311164928
+        },
+        {
+          "step": 7,
+          "shape": [
+            1,
+            1024,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 311164928
+        },
+        {
+          "step": 8,
+          "shape": [
+            1,
+            1024,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 311164928
+        },
+        {
+          "step": 9,
+          "shape": [
+            1,
+            1024,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 311164928
+        },
+        {
+          "step": 10,
+          "shape": [
+            1,
+            1024,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 311164928
+        },
+        {
+          "step": 11,
+          "shape": [
+            1,
+            1024,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 311164928
+        },
+        {
+          "step": 12,
+          "shape": [
+            1,
+            1024,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 311164928
+        },
+        {
+          "step": 13,
+          "shape": [
+            1,
+            1024,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 311164928
+        },
+        {
+          "step": 14,
+          "shape": [
+            1,
+            1024,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 311164928
+        },
+        {
+          "step": 15,
+          "shape": [
+            1,
+            1024,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 311164928
+        },
+        {
+          "step": 16,
+          "shape": [
+            1,
+            1024,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 311164928
+        }
+      ]
+    },
+    {
+      "seq": 1024,
+      "variant": "compact",
+      "batch_sha256": "fe9fa415879945773e838fd2c50eec7e31ba141c3589a48ed1617f9f1826073b",
+      "num_steps": 16,
+      "measured_from_step": 6,
+      "gpu_name": "NVIDIA H100 80GB HBM3",
+      "projection_outputs": [
+        {
+          "step": 1,
+          "shape": [
+            1,
+            783,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 237931776
+        },
+        {
+          "step": 2,
+          "shape": [
+            1,
+            889,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 270142208
+        },
+        {
+          "step": 3,
+          "shape": [
+            1,
+            732,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 222434304
+        },
+        {
+          "step": 4,
+          "shape": [
+            1,
+            174,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 52873728
+        },
+        {
+          "step": 5,
+          "shape": [
+            1,
+            881,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 267711232
+        },
+        {
+          "step": 6,
+          "shape": [
+            1,
+            879,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 267103488
+        },
+        {
+          "step": 7,
+          "shape": [
+            1,
+            883,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 268318976
+        },
+        {
+          "step": 8,
+          "shape": [
+            1,
+            863,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 262241536
+        },
+        {
+          "step": 9,
+          "shape": [
+            1,
+            859,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 261026048
+        },
+        {
+          "step": 10,
+          "shape": [
+            1,
+            810,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 246136320
+        },
+        {
+          "step": 11,
+          "shape": [
+            1,
+            805,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 244616960
+        },
+        {
+          "step": 12,
+          "shape": [
+            1,
+            490,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 148897280
+        },
+        {
+          "step": 13,
+          "shape": [
+            1,
+            789,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 239755008
+        },
+        {
+          "step": 14,
+          "shape": [
+            1,
+            897,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 272573184
+        },
+        {
+          "step": 15,
+          "shape": [
+            1,
+            946,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 287462912
+        },
+        {
+          "step": 16,
+          "shape": [
+            1,
+            905,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 275004160
+        }
+      ]
+    },
+    {
+      "seq": 8192,
+      "variant": "compact",
+      "batch_sha256": "78ce80c70351db468fa2a396c77aacd6abd7e484c22181d668700931944c91e8",
+      "num_steps": 16,
+      "measured_from_step": 6,
+      "gpu_name": "NVIDIA H100 80GB HBM3",
+      "projection_outputs": [
+        {
+          "step": 1,
+          "shape": [
+            1,
+            6499,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 1974864128
+        },
+        {
+          "step": 2,
+          "shape": [
+            1,
+            6075,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 1846022400
+        },
+        {
+          "step": 3,
+          "shape": [
+            1,
+            6601,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2005859072
+        },
+        {
+          "step": 4,
+          "shape": [
+            1,
+            7225,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2195475200
+        },
+        {
+          "step": 5,
+          "shape": [
+            1,
+            7025,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2134700800
+        },
+        {
+          "step": 6,
+          "shape": [
+            1,
+            6564,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 1994615808
+        },
+        {
+          "step": 7,
+          "shape": [
+            1,
+            7162,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2176331264
+        },
+        {
+          "step": 8,
+          "shape": [
+            1,
+            6413,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 1948731136
+        },
+        {
+          "step": 9,
+          "shape": [
+            1,
+            6179,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 1877625088
+        },
+        {
+          "step": 10,
+          "shape": [
+            1,
+            5489,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 1667953408
+        },
+        {
+          "step": 11,
+          "shape": [
+            1,
+            6879,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2090335488
+        },
+        {
+          "step": 12,
+          "shape": [
+            1,
+            7223,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2194867456
+        },
+        {
+          "step": 13,
+          "shape": [
+            1,
+            6662,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2024395264
+        },
+        {
+          "step": 14,
+          "shape": [
+            1,
+            5545,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 1684970240
+        },
+        {
+          "step": 15,
+          "shape": [
+            1,
+            4445,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 1350711040
+        },
+        {
+          "step": 16,
+          "shape": [
+            1,
+            5678,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 1725385216
+        }
+      ]
+    },
+    {
+      "seq": 8192,
+      "variant": "base",
+      "batch_sha256": "78ce80c70351db468fa2a396c77aacd6abd7e484c22181d668700931944c91e8",
+      "num_steps": 16,
+      "measured_from_step": 6,
+      "gpu_name": "NVIDIA H100 80GB HBM3",
+      "projection_outputs": [
+        {
+          "step": 1,
+          "shape": [
+            1,
+            8192,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2489319424
+        },
+        {
+          "step": 2,
+          "shape": [
+            1,
+            8192,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2489319424
+        },
+        {
+          "step": 3,
+          "shape": [
+            1,
+            8192,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2489319424
+        },
+        {
+          "step": 4,
+          "shape": [
+            1,
+            8192,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2489319424
+        },
+        {
+          "step": 5,
+          "shape": [
+            1,
+            8192,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2489319424
+        },
+        {
+          "step": 6,
+          "shape": [
+            1,
+            8192,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2489319424
+        },
+        {
+          "step": 7,
+          "shape": [
+            1,
+            8192,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2489319424
+        },
+        {
+          "step": 8,
+          "shape": [
+            1,
+            8192,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2489319424
+        },
+        {
+          "step": 9,
+          "shape": [
+            1,
+            8192,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2489319424
+        },
+        {
+          "step": 10,
+          "shape": [
+            1,
+            8192,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2489319424
+        },
+        {
+          "step": 11,
+          "shape": [
+            1,
+            8192,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2489319424
+        },
+        {
+          "step": 12,
+          "shape": [
+            1,
+            8192,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2489319424
+        },
+        {
+          "step": 13,
+          "shape": [
+            1,
+            8192,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2489319424
+        },
+        {
+          "step": 14,
+          "shape": [
+            1,
+            8192,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2489319424
+        },
+        {
+          "step": 15,
+          "shape": [
+            1,
+            8192,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2489319424
+        },
+        {
+          "step": 16,
+          "shape": [
+            1,
+            8192,
+            151936
+          ],
+          "dtype": "torch.bfloat16",
+          "bytes": 2489319424
+        }
+      ]
+    }
+  ]
+}

@@ -3,8 +3,9 @@ import Lean
 /-! Qwen3 LoRA, batch size one. Check with Lean 4.35.0, using only its distribution.
 From the repository root, run
     lean --run competition/experiments/supervised_head/Performance.lean
-The theorems use natural numbers for counts and ticks (the tick unit is arbitrary).
-Only the report at the end uses floating point to print profile-based scenarios. -/
+The report accepts optional paths to measurements.json and projection_window.json.
+It checks the goals against the saved timings and the actual H100 head tensors.
+The theorems use natural numbers for counts and ticks (the tick unit is arbitrary). -/
 
 namespace SupervisedHead
 
@@ -125,12 +126,63 @@ structure Trial where
   measured_from_step : Nat
   step_times_s : List Float
   profiles : List Profile
+  batch_sha256 : String
+  deriving FromJson
+
+structure OutputTensor where
+  step : Nat
+  shape : List Nat
+  dtype : String
+  bytes : Nat
+  deriving FromJson
+
+structure OutputTrace where
+  seq : Nat
+  variant : String
+  batch_sha256 : String
+  num_steps : Nat
+  measured_from_step : Nat
+  gpu_name : String
+  projection_outputs : List OutputTensor
   deriving FromJson
 
 def fieldAs [FromJson α] (j : Json) (key : String) : Except String α := do
   fromJson? (← j.getObjVal? key)
 
-def report (data : Json) (length expectedRows expectedKept : Nat) : Except String String := do
+/-- Check every tensor at the module boundary against the original labels and batch digest.
+    Accumulate the actual output rows and bytes only over the throughput window. -/
+def checkTrace (traces : List OutputTrace) (base : Trial) (counts : List Nat)
+    (variant : String) : Except String (Nat × Nat) := do
+  let [trace] := traces.filter (fun t => t.seq == base.seq && t.variant == variant)
+    | throw s!"expected exactly one {base.seq} {variant} trace"
+  unless trace.batch_sha256 == base.batch_sha256 && base.batch_sha256.length == 64 &&
+      trace.num_steps == counts.length && trace.projection_outputs.length == counts.length &&
+      trace.measured_from_step == base.measured_from_step && trace.gpu_name == "NVIDIA H100 80GB HBM3" do
+    throw s!"{base.seq} {variant}: mismatched run, batch digest or step range"
+  let mut rows := 0
+  let mut bytes := 0
+  for ((out, n), i) in (trace.projection_outputs.zip counts).zipIdx do
+    let expected := if variant == "base" then base.seq else keptRows base.seq n
+    unless out.step == i+1 && out.shape == [1, expected, 151936] && out.dtype == "torch.bfloat16" &&
+        out.bytes == logitBytes expected 151936 2 do
+      throw s!"{base.seq} {variant} step {i+1}: unexpected logits shape, dtype or payload"
+    if out.step >= trace.measured_from_step then
+      rows := rows + expected
+      bytes := bytes + out.bytes
+  return (rows, bytes)
+
+/-- Published acceptance values, expressed in units of the last displayed decimal place. -/
+structure Targets where
+  skippedBp : Nat
+  rowSpeedMilli : Nat
+  shareBp : Nat
+  forwardGainBp : Nat
+  savedMilliGiB : Nat
+
+def roundRatio (numerator denominator : Nat) := (2 * numerator + denominator) / (2 * denominator)
+
+def report (data : Json) (traces : List OutputTrace) (length : Nat) (target : Targets) :
+    Except String String := do
   let trials : List Trial ← fieldAs data "trials"
   let some base := trials.find? (fun t => t.seq == length && t.variant == "base" && t.«repeat» == 1)
     | throw "missing profiled baseline"
@@ -139,9 +191,9 @@ def report (data : Json) (length expectedRows expectedKept : Nat) : Except Strin
   unless base.measured_from_step == 6 && counts.length == 16 && base.step_times_s.length == 16
       && counts.all (· < length) do throw "unexpected throughput window or labels"
   let window := counts.drop (base.measured_from_step - 1)
-  let rows := window.length * length
-  let kept := (window.map (keptRows length)).sum
-  unless rows == expectedRows && kept == expectedKept do throw "projected-row counts changed"
+  let (rows, denseBytes) ← checkTrace traces base counts "base"
+  let (kept, compactBytes) ← checkTrace traces base counts "compact"
+  unless rows == window.length * length && kept > 0 && kept < rows do throw "invalid projected totals"
   let dropped := rows - kept
   let fraction := dropped.toFloat / rows.toFloat
   let mut elapsedMs := 0.0
@@ -154,10 +206,19 @@ def report (data : Json) (length expectedRows expectedKept : Nat) : Except Strin
     elapsedMs := elapsedMs + 1000 * t
     let cost := p.forward_ms.projection + p.forward_ms.loss + p.forward_ms.metrics
     savedMs := savedMs + cost * (length - keptRows length p.supervised).toFloat / length.toFloat
-  let meanGib := (logitBytes dropped 151936 2).toFloat / (window.length * 2^30 : Nat).toFloat
+  let savedBytes := denseBytes - compactBytes
+  let gibDivisor := window.length * 2^30
+  let meanGib := savedBytes.toFloat / gibDivisor.toFloat
   let peak := peakFlopsPerNs * 10^9
   let roof := peak.toFloat * rows.toFloat / (linearFlops rows kept).toFloat
   let forwardGain := 100 * savedMs / (elapsedMs - savedMs)
+  unless roundRatio (10000*dropped) rows == target.skippedBp &&
+      roundRatio (1000*rows) kept == target.rowSpeedMilli &&
+      roundRatio (10000*rows) (21*dropped) == target.shareBp &&
+      0 < savedMs && savedMs < elapsedMs &&
+      (100*forwardGain - target.forwardGainBp.toFloat).abs < 0.5 &&
+      roundRatio (1000*savedBytes) gibDivisor == target.savedMilliGiB do
+    throw s!"{length}: at least one of the five reported targets changed"
   return s!"{length}: kept {kept}/{rows}; rows skipped {100*fraction}%; " ++
     s!"row-only speedup ceiling {rows.toFloat/kept.toFloat}x; " ++
     s!"scalable time share needed for 5% {100/(21*fraction)}%; " ++
@@ -169,5 +230,12 @@ end SupervisedHead
 def main (args : List String) : IO Unit := do
   let path := args.headD "competition/experiments/supervised_head/measurements.json"
   let data ← IO.ofExcept (Lean.Json.parse (← IO.FS.readFile path))
-  for (s, n, k) in [(1024, 11264, 9126), (8192, 90112, 68239)] do
-    IO.println (← IO.ofExcept (SupervisedHead.report data s n k))
+  let tracePath := args[1]?.getD "competition/experiments/supervised_head/projection_window.json"
+  let trace ← IO.ofExcept (Lean.Json.parse (← IO.FS.readFile tracePath))
+  for key in ["reference_row", "model"] do
+    unless (← IO.ofExcept (trace.getObjVal? key)) == (← IO.ofExcept (data.getObjVal? key)) do
+      throw (IO.userError s!"{key} mismatch between the trace and original pilot")
+  let trials : List SupervisedHead.OutputTrace ← IO.ofExcept (SupervisedHead.fieldAs trace "trials")
+  unless trials.length == 4 do throw (IO.userError "expected a dense and compact trace for both lengths")
+  for (s, t) in [(1024, ⟨1898, 1234, 2509, 30, 55⟩), (8192, ⟨2427, 1321, 1962, 51, 563⟩)] do
+    IO.println (← IO.ofExcept (SupervisedHead.report data trials s t))
