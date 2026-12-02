@@ -1,6 +1,6 @@
 import Lean
 
-/-! Qwen3 LoRA, batch size one. Check with Lean 4.35.0, using only its distribution.
+/-! Qwen3 LoRA output projection. Check with Lean 4.35.0, using only its distribution.
 From the repository root, run
     lean --run competition/experiments/supervised_head/Performance.lean
 The report accepts optional paths to measurements.json and projection_window.json.
@@ -17,6 +17,29 @@ theorem keptRows_le (length targets : Nat) (h : targets < length) :
     keptRows length targets ≤ length := by
   unfold keptRows
   split <;> omega
+
+/-- All decoder inputs keep their original batch and sequence axes. At the output
+    head a partially supervised batch packs its predictions into one sequence and
+    appends one ignored row for the causal label shift. Empty and full masks use
+    the ordinary dense head. The first target in each input sequence is excluded. -/
+def packedRows (batch length targets : Nat) :=
+  if targets = 0 ∨ targets = batch * (length - 1) then batch * length else targets + 1
+
+theorem packedRows_le_dense (batch length targets : Nat) (valid : targets ≤ batch * (length - 1)) :
+    packedRows batch length targets ≤ batch * length := by
+  have bound := Nat.mul_le_mul_left batch (Nat.sub_le length 1)
+  unfold packedRows
+  split <;> omega
+
+/-- If rows with different label masks instead shared one list of columns, every
+    sequence would project the union and a final sentinel. Packing incurs just one
+    sentinel for the whole batch and never costs more rows on the compact path. -/
+theorem packedRows_le_column_union (batch length targets columns : Nat) (hb : 0 < batch)
+    (someTargets : targets ≠ 0) (partialMask : targets ≠ batch * (length - 1))
+    (coverage : targets ≤ batch * columns) :
+    packedRows batch length targets ≤ batch * (columns + 1) := by
+  simp [packedRows, someTargets, partialMask, Nat.mul_add]
+  omega
 
 def logitBytes (rows vocab elementBytes : Nat) : Nat := rows * (vocab * elementBytes)
 

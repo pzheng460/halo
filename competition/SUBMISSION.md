@@ -15,7 +15,7 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## What changed and why
 
-The experiment keeps the full UltraChat sequence in the transformer. In Qwen's vocabulary projection, it selects the positions that predict supervised next tokens and retains one final position for the model's label shift. This reduces the size of the logits tensor used during LoRA training.
+The transformer keeps each full UltraChat sequence and its attention mask. At the vocabulary projection, the trainer gathers the hidden states that predict supervised tokens from all examples into one sequence. A single final position preserves Qwen's causal label shift. Examples with different response lengths can share a batch without padding their projected outputs.
 
 ## Result
 
@@ -69,7 +69,7 @@ lean --run competition/experiments/supervised_head/Performance.lean
 
 ## Limits
 
-The opt-in trainer supports single-GPU Qwen3 next-token training at batch size one. Full-length paired runs and the remaining required sequence lengths and batch sizes are pending.
+The opt-in trainer supports single-GPU Qwen3 next-token training with multiple examples per batch. Full-length paired runs and the remaining required sequence lengths and batch sizes are pending.
 
 <!-- Where it does not help, what it costs, what you did not test. -->
 

@@ -1,6 +1,6 @@
 """Train with the supervised-position output head using a single-GPU Qwen3 SFT recipe."""
 
-from competition.experiments.supervised_head.projection import select_projection_inputs
+from competition.experiments.supervised_head.projection import batch_projection_inputs
 from halo.entrypoints.script import with_distributed_teardown
 from halo.models.attention.tree_plan import TREE_ATTENTION_KEY
 from halo.trainers.sft import DistributedSFTTrainer
@@ -22,7 +22,8 @@ class SupervisedHeadTrainer(DistributedSFTTrainer):
                 or getattr(getattr(self.model, "active_peft_config", None), "is_prompt_learning", False)
             ):
                 raise ValueError("Supervised output projection requires ordinary single-GPU Qwen3 next-token training")
-            inputs = select_projection_inputs(inputs)
+            with batch_projection_inputs(model, inputs) as compact_inputs:
+                return super().compute_loss(model, compact_inputs, return_outputs, num_items_in_batch)
         return super().compute_loss(model, inputs, return_outputs, num_items_in_batch)
 
 
