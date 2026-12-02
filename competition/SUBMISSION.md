@@ -5,17 +5,17 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## Track
 
-- Track: <!-- for example opt-gemma or ft-gpt-oss -->
-- Model: <!-- its Hub ID, for example openai/gpt-oss-20b: the same value as extra.model in submission.yaml -->
-- Category (optimization tracks): <!-- data-processing | tokenization | sft-step-time | async-rl | weight-sync | other -->
-- Reference row (optimization tracks): <!-- the row ID, the same value as extra.reference_row in submission.yaml -->
-- Best-use tracks: <!-- modal, baseten, nebius, openrouter, firecrawl, lovable, white-circle, or none -->
-- Team lead: <!-- @github-handle -->
+- Track: opt-hf
+- Model: Qwen/Qwen3-4B-Instruct-2507
+- Category: sft-step-time
+- Reference row: qwen3-4b-sft-lora-1gpu
+- Best-use tracks: none
+- Team lead: @pzheng460
 - Branch of the public fork that holds the final code: <!-- for example work -->
 
 ## What changed and why
 
-<!-- Three to six sentences: what you changed, where in Halo, and why it is better. -->
+This branch targets the speed and peak GPU memory of LoRA supervised fine-tuning. It starts with the official reference workload on one H100, using the pinned UltraChat training split and the reference configuration.
 
 ## Result
 
@@ -25,7 +25,7 @@ count, model, sequence length, batch size, seed, repeats. Then one line per meas
 ## How to reproduce
 
 ```bash
-# the one command from run.command in submission.yaml
+python scripts/benchmarks/reference/compare.py measure qwen3-4b-sft-lora-1gpu --point 1024x1
 ```
 
 <!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
@@ -42,4 +42,4 @@ count, model, sequence length, batch size, seed, repeats. Then one line per meas
 
 <!-- Filled once per participant, after reading the Competition Terms and the README of this branch. -->
 
-- Rules read and accepted by: <!-- @github-handle, YYYY-MM-DD -->
+- Rules read and accepted by: @pzheng460, 2026-12-02
