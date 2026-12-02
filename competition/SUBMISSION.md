@@ -15,11 +15,20 @@ update this file in the same commit as the manifest, and state no number here th
 
 ## What changed and why
 
-This branch targets the speed and peak GPU memory of LoRA supervised fine-tuning. It starts with the official reference workload on one H100, using the pinned UltraChat training split and the reference configuration.
+The experiment keeps the full UltraChat sequence in the transformer. In Qwen's vocabulary projection, it selects the positions that predict supervised next tokens and retains one final position for the model's label shift. This reduces the size of the logits tensor used during LoRA training.
 
 ## Result
 
-The second baseline launch reached 1953.85 tokens/s/GPU and 9.35 GiB of peak allocated GPU memory. The run records include the batch digests, losses and reference kit file hashes. [Baseline measurements](opt_hf_baseline.json)
+The second 100-step baseline launch reached 1953.85 tokens/s/GPU and 9.35 GiB of peak allocated GPU memory. [Baseline measurements](opt_hf_baseline.json)
+
+In a separate 16-step pilot on one H100, each version ran three times with batch size 1 and seed 42. Rates are medians. Memory is the maximum allocated across repeats.
+
+| Sequence length | Original tokens/s/GPU | Pilot tokens/s/GPU | Original peak GiB | Pilot peak GiB |
+| ---: | ---: | ---: | ---: | ---: |
+| 1024 | 2760 | 2716 | 9.35 | 9.29 |
+| 8192 | 11526 | 11665 | 16.74 | 15.95 |
+
+At both lengths, the versions trained on the same batches, passed the reference loss tolerances over the pilot steps, and fell within the reference throughput noise bands. [Paired measurements](experiments/supervised_head/measurements.json)
 
 <!-- The headline number without and with your change, the unit, and the conditions that fix it: GPU type and
 count, model, sequence length, batch size, seed, repeats. Then one line per measured point, slowdowns included. -->
@@ -30,6 +39,12 @@ count, model, sequence length, batch size, seed, repeats. Then one line per meas
 python scripts/benchmarks/reference/compare.py measure qwen3-4b-sft-lora-1gpu --point 1024x1
 ```
 
+Run the paired pilot from the checkout root on the Halo image.
+
+```bash
+python competition/experiments/supervised_head/run_probe.py --root /tmp/halo-supervised-head
+```
+
 <!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
 
 ## What it builds on
@@ -38,7 +53,7 @@ python scripts/benchmarks/reference/compare.py measure qwen3-4b-sft-lora-1gpu --
 
 ## Limits
 
-The measurements cover the base commit at one sequence length and batch size. A speedup or memory saving requires a comparison with optimized code.
+Only the experimental launcher enables the change. Full-length paired runs and the remaining required sequence lengths and batch sizes are pending.
 
 <!-- Where it does not help, what it costs, what you did not test. -->
 
