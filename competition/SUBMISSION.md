@@ -23,9 +23,19 @@ The FlashAttention variant scores the same BF16 predictions directly. Its forwar
 
 ## Result
 
-The second 100-step baseline launch reached 1953.85 tokens/s/GPU and 9.35 GiB of peak allocated GPU memory. [Baseline measurements](opt_hf_baseline.json)
+At 16384 × 4 on one H100, each variant trained for 12 steps in three launches on identical batches. Throughput is the median from steps 6–12. All loss, batch, order, entropy and accuracy checks passed. [Recorded training steps and comparisons](experiments/supervised_head/flash_ce.json)
 
-Both versions ran on the same H100 within each pilot, with seed 42. Rates are medians across repeats, measured from step 6. Memory is the maximum allocated across repeats.
+| Trainer | Tokens/s/GPU | Peak allocated GiB |
+| --- | ---: | ---: |
+| Original Halo | 10224.82 | 75.82 |
+| Checkpointed cross-entropy | 10115.76 | 50.57 |
+| FlashAttention cross-entropy | 10363.71 | 50.28 |
+
+Flash CE saved 25.54 GiB (33.69%). Its 1.3583% throughput gain over the original narrowly cleared the 1.3564% noise margin. Against the checkpointed variant the gain was 2.4511%, with a 1.4184% margin.
+
+At 1024 × 1, the standard reference command completed 100 candidate steps at 1800.35 tokens/s and 9.02 GiB. An earlier baseline measured 1953.85 tokens/s and 9.35 GiB in a separate allocation. [Baseline measurements](opt_hf_baseline.json) · [Candidate measurement](experiments/supervised_head/flash_ce.json)
+
+Earlier pilots compared the original and compact head on the same H100, with seed 42 and throughput measured from step 6.
 
 | Length × batch | Steps | Repeats per version | Original tokens/s | Compact tokens/s | Original GiB | Compact GiB |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -45,7 +55,7 @@ On a second H100, each variant ran once for eight steps. At 16384 × 4 the origi
 | 16384 × 5 | OOM | 78.34 | 59.84 |
 | 32768 × 3 | OOM | OOM | 70.01 |
 
-At 16384 × 5 compact and tiled reached 10273 and 10083 tokens/s. At 32768 × 3 tiled completed all eight steps at 7524 tokens/s. The baseline ran out of memory at both shapes, so a baseline loss comparison is available only at 16384 × 4 in this pilot.
+At 16384 × 5 compact and tiled reached 10273 and 10083 tokens/s. At 32768 × 3 tiled completed eight steps at 7524 tokens/s. Flash CE later completed the same eight steps at 69.72 GiB and 7702 tokens/s, with matching rows and losses within tolerance. The two 32768 × 3 runs used separate H100 allocations.
 
 The standalone trainer reproduced the predicted reduction at the output of the vocabulary projection on the same training batches. [Per-step H100 tensor shapes, dtypes and bytes](experiments/supervised_head/projection_window.json)
 
@@ -58,36 +68,20 @@ count, model, sequence length, batch size, seed, repeats. Then one line per meas
 env HALO_QWEN3_FLASH_CE=1 python scripts/benchmarks/reference/compare.py measure qwen3-4b-sft-lora-1gpu --point 1024x1
 ```
 
-Run the paired pilot from the checkout root on the Halo image.
+For the three-way pilot on one H100, set `BASE_TREE` to a clean checkout of the manifest's base commit. Use a fresh scratch directory.
 
 ```bash
-python competition/experiments/supervised_head/run_probe.py --root /tmp/halo-supervised-head
+REF_SIGNALS=entropy,mean_token_accuracy python -m competition.experiments.supervised_head.capacity \
+  --base-tree "$BASE_TREE" --root /tmp/halo-flash-ce --points 16384x4 \
+  --variants fast tiled base --steps 12 --repeats 3
 ```
 
-To train with the compact output head directly, pass a Halo recipe to the training module.
+The earlier capacity trials use the same driver. For the ten-step comparison omit `--points` and set `--variants base compact --steps 10 --repeats 2`. For the eight-step boundary trial use `--points 16384x5 32768x3 --variants base compact tiled --steps 8 --repeats 1`. To run the correctness checks in the Halo image:
 
 ```bash
-python -m competition.experiments.supervised_head.train \
-  examples/sft/qwen3/qwen3-4b-ultrachat-lora.yaml \
-  --per_device_train_batch_size=4 --train_on_completions_only=true --report_to=none
-```
-
-Use `competition.experiments.supervised_head.train_tiled` in the same command for checkpointed cross-entropy. To rerun the capacity comparison on one H100, set `BASE_TREE` to a clean checkout of the manifest's base commit and choose a new scratch directory.
-
-```bash
-python -m competition.experiments.supervised_head.capacity --base-tree "$BASE_TREE" \
-  --root /tmp/halo-long-context --steps 10 --repeats 2
-```
-
-For the eight-step boundary trials, use `--steps 8 --repeats 1` and set `REF_SIGNALS=entropy,mean_token_accuracy` in the environment. In separate scratch directories, use `--points 16384x4 --variants base tiled` and `--points 16384x5 32768x3 --variants base compact tiled`.
-
-Verify the model estimates and the per-step H100 output shapes against the saved measurements.
-
-```bash
+python -m competition.experiments.supervised_head.check_fast_loss --device cuda --liger
 lean --run competition/experiments/supervised_head/Performance.lean
 ```
-
-<!-- GPUs it needs, the GPU type you measured on, and how many minutes it takes. -->
 
 ## What it builds on
 

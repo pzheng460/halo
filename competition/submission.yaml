@@ -161,6 +161,7 @@ artifacts:
   - "competition/experiments/supervised_head/projection_window.json"
   - "competition/experiments/supervised_head/long_context.json"
   - "competition/experiments/supervised_head/capacity_boundary.json"
+  - "competition/experiments/supervised_head/flash_ce.json"
 agents: [{name: "Codex", model: "GPT-6"}]
 notes: >-
   The second 100-step baseline launch measured 1953.85 tokens/s/GPU and 9.35 GiB peak allocated.
@@ -176,6 +177,17 @@ notes: >-
   Compact used 78.34 GiB at 10273 tokens/s and tiled used 59.84 GiB at 10083 tokens/s.
   At 32768x3 the original and compact versions ran out of memory. Tiled completed all eight steps at
   70.01 GiB and 7524 tokens/s. The optimized batch sizes reached at least five at 16K and three at 32K.
+  On one H100 at 16384x4, three 12-step runs per version with seed 42 measured from step 6 gave
+  10224.82 tokens/s and 75.82 GiB for the original, 10115.76 and 50.57 for tiled, and 10363.71 and
+  50.28 for Flash CE. Flash CE reduced original peak allocation by 25.54 GiB (33.69%).
+  Its median throughput gain against the original was 1.3583% with a 1.3564% noise margin.
+  Its gain against tiled was 2.4511% with a 1.4184% margin. Both comparisons passed every
+  reference loss, data and order check, plus the entropy and token accuracy checks. The raw artifact retains
+  the preliminary fast launch and identifies the three launches made with the final implementation.
+  At 32768x3, Flash CE completed eight steps using 69.72 GiB at 7702 tokens/s over the last three steps.
+  All 24 canonical rows matched the earlier tiled run, and loss, entropy and accuracy were within tolerance.
+  The standard reference command at 1024x1 completed 100 steps on the candidate at 1800.35 tokens/s and
+  9.02 GiB, with all 100 rows verified. This allocation ran only the candidate at this point.
 limitations: "The FlashAttention path supports single-GPU BF16 Qwen3 next-token training with finite logits. A pre-existing NaN in an ignored row can propagate differently in backward. Batches above the 65536-token reference cap are exploratory. The full-length sweep with three repeats per side remains pending."
 # Name the exact model you worked on as `model` under `extra`, by its Hub ID: submissions are compared on the same
 # model and GPU type. If you measured with a reference row, also name it as `reference_row`.
