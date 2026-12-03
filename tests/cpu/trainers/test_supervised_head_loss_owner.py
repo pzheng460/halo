@@ -49,3 +49,7 @@ def test_fast_loss_owner_follows_replacement_and_skips_repeated_unwrap(monkeypat
     assert [call.args[0] for call in prepare.call_args_list] == [first, second]
     assert trainer.compute_loss(second, {}, return_outputs=True) is native
     assert trainer.compute_loss(second.eval(), {}) is native
+
+
+if __name__ == "__main__":
+    raise SystemExit(pytest.main([__file__, "-v"]))
