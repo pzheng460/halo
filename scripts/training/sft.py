@@ -62,6 +62,7 @@ from halo.entrypoints.script import (
     run_trainer,
     with_distributed_teardown,
 )
+from halo.env import env_flag
 from halo.model_loading.dtype import resolve_quantization_config, resolve_training_dtype
 from halo.model_loading.parallel.loader import resolve_policy_attn_implementation
 from halo.model_loading.parallel.model_source import probe_checkpoint
@@ -88,6 +89,13 @@ from halo.trainers.sft_rules import (
 )
 
 logger = logging.getLogger(__name__)
+
+# The optional trainer ships in the competition checkout. Stock SFT also runs in
+# images that ship only Halo and its training scripts.
+if env_flag("HALO_QWEN3_FLASH_CE"):
+    from competition.experiments.supervised_head.trainers import FastLossTrainer as DefaultSFTTrainer
+else:
+    DefaultSFTTrainer = DistributedSFTTrainer
 
 
 def _reject_empty_split(dataset, split: str, max_length: int) -> None:
@@ -293,7 +301,7 @@ def _prepare_vlm_data(
 
 def main(trainer_cls=None):
     if trainer_cls is None:
-        trainer_cls = DistributedSFTTrainer
+        trainer_cls = DefaultSFTTrainer
     args, sft_config, model_config, dist_args = parse_script_args(
         SFTScriptArguments, SFTConfig, ModelArguments, ParallelismArguments
     )
@@ -322,6 +330,21 @@ def main(trainer_cls=None):
         revision=model_config.model_revision,
         trust_remote_code=model_config.trust_remote_code,
     )
+    if (
+        trainer_cls is DefaultSFTTrainer
+        and trainer_cls is not DistributedSFTTrainer
+        and (
+            getattr(checkpoint_config, "model_type", None) != "qwen3"
+            or is_vlm_checkpoint
+            or sft_config.world_size != 1
+            or args.tree_packing
+            or args.mtp_loss_weight
+            or sft_config.label_smoothing_factor
+            or sft_config.loss_type not in (None, "nll", "chunked_nll")
+            or (sft_config.liger_kernel_config or {}).get("fused_linear_cross_entropy")
+        )
+    ):
+        raise ValueError("Flash CE requires single-GPU Qwen3 text SFT with ordinary next-token loss and logits.")
     reject_unsupported_mtp_options(args, sft_config, model_config, dist_args, checkpoint_config)
     settle_mtp_balancing(args)
     sinks_policy = SinksPolicy.from_flags(reset_sinks=args.reset_sinks, train_sinks=args.train_sinks)

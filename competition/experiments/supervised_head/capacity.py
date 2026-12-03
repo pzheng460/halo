@@ -31,6 +31,7 @@ VARIANTS = ("base", "compact")
 CANDIDATE_SCRIPTS = {
     "compact": "competition/experiments/supervised_head/train.py",
     "tiled": "competition/experiments/supervised_head/train_tiled.py",
+    "fast": "scripts/training/sft.py",
 }
 
 
@@ -53,6 +54,7 @@ def run_trial(root, base, head, row, point, variant, repeat, steps):
     ]
     log = run_dir / "launch.log"
     env = {**values, **row["env"], "HF_DATASETS_CACHE": str(run_dir / "datasets")}
+    env["HALO_QWEN3_FLASH_CE"] = "1" if variant == "fast" else "0"
     print("START", name, flush=True)
     start = time.monotonic()
     status = run_launch(command, tree, env, log, timeout=300, grace=10)
@@ -61,6 +63,8 @@ def run_trial(root, base, head, row, point, variant, repeat, steps):
         "batch": point.batch,
         "variant": variant,
         "repeat": repeat,
+        "entrypoint": script,
+        "env": {"HALO_QWEN3_FLASH_CE": env["HALO_QWEN3_FLASH_CE"]},
         "status": status,
         "wall_s": time.monotonic() - start,
     }

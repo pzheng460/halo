@@ -19,6 +19,8 @@ The transformer keeps each full UltraChat sequence and its attention mask. At th
 
 The tiled trainer also computes the native cross-entropy in blocks of 1024 token rows and recomputes each block during backward. It shifts labels once and normalizes by the supervised count for the entire batch. Halo still receives the original BF16 output scores for accuracy and entropy.
 
+The FlashAttention variant scores the same BF16 predictions directly. Its forward pass retains one FP32 log-sum-exp per row. Its backward pass uses those values and writes gradients separately, so Halo can read the original scores.
+
 ## Result
 
 The second 100-step baseline launch reached 1953.85 tokens/s/GPU and 9.35 GiB of peak allocated GPU memory. [Baseline measurements](opt_hf_baseline.json)
@@ -53,7 +55,7 @@ count, model, sequence length, batch size, seed, repeats. Then one line per meas
 ## How to reproduce
 
 ```bash
-python scripts/benchmarks/reference/compare.py measure qwen3-4b-sft-lora-1gpu --point 1024x1
+env HALO_QWEN3_FLASH_CE=1 python scripts/benchmarks/reference/compare.py measure qwen3-4b-sft-lora-1gpu --point 1024x1
 ```
 
 Run the paired pilot from the checkout root on the Halo image.
@@ -89,11 +91,11 @@ lean --run competition/experiments/supervised_head/Performance.lean
 
 ## What it builds on
 
-<!-- Anyone else's published work you reused, with links, or "nothing". The same entries as builds_on. -->
+The tokenwise loss kernel comes from Dao-AILab’s FlashAttention package in the Halo image. [Upstream kernel](https://github.com/Dao-AILab/flash-attention/blob/v2.8.3.post1/flash_attn/ops/triton/cross_entropy.py)
 
 ## Limits
 
-The opt-in trainer supports single-GPU Qwen3 next-token training. The standard reference command still runs the original trainer. Full-length paired runs and the remaining required test points are pending.
+The FlashAttention path supports single-GPU BF16 Qwen3 next-token training with finite logits. When an ignored logit is already NaN, its gradient can differ from Liger's. The full-length sweep with three repeats per side remains pending.
 
 <!-- Where it does not help, what it costs, what you did not test. -->
 

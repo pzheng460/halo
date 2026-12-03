@@ -52,6 +52,14 @@ theorem tile_fp32_payload_bound (rows tileRows vocab : Nat) :
 
 example : logitBytes 1024 151936 4 = 622329856 := by decide
 
+/-- For an FP32 log-sum-exp saved once per prediction, the corresponding dense
+    FP32 score plane has exactly vocab times the payload. This counts only those
+    two tensors, independently of BF16 logits, gradients and the backbone. -/
+theorem score_plane_to_row_statistics (rows vocab : Nat) :
+    logitBytes rows vocab 4 = logitBytes rows 1 4 * vocab := by
+  simp only [logitBytes, Nat.one_mul]
+  ac_rfl
+
 theorem payload_saved (rows kept vocab elementBytes : Nat) :
     logitBytes rows vocab elementBytes - logitBytes kept vocab elementBytes =
     (rows - kept) * (vocab * elementBytes) := (Nat.sub_mul ..).symm
