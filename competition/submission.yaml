@@ -58,7 +58,7 @@ run:
   config: "scripts/benchmarks/reference/configs/qwen3-4b-sft-lora-1gpu.yaml"
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "H200"
-  minutes: null     # how long the command takes on that hardware
+  minutes: 3     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,18 +68,62 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
-  unit: ""
-  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
-  value: null       # the same WITH it
-  repeats: null     # how many times you measured each side. At least 3.
-  seed: null
-  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
-  # Every point you measured, slowdowns included, and every point your category requires. A submission that
-  # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
-  # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
-  # and 128k.
-  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
+  metric: tokens per second per GPU, geometric mean over the reference row's points
+  unit: tokens/s/GPU
+  repeats: 3
+  seed: 42
+  baseline: 9677.9
+  value: 9791.2
+  conditions: 'reference row qwen3-4b-sft-lora-1gpu (scripts/benchmarks/reference/rows.yaml), 100 steps, one discarded warm-up
+    launch per side, 3 interleaved repeats per side, base a7d02b5d56f41fd53ab51a26f8fa7770c5405388, gain 1.0117 (+1.17%):
+    the geometric mean of the speedups of the 12 points both sides fit, a point within noise counted as 1.0 (seq 1k, batch
+    1; seq 4k, batch 1). Not measured: none. Checks passed on every repeat: finite_loss, batch_digests, order, data, step1_loss,
+    loss_band, loss_mean. Peak allocated GiB, base/head: seq 1k, batch 1 9.3/9.0; seq 1k, largest batch that fits (32) 42.1/29.4;
+    seq 2k, batch 1 10.4/9.7; seq 2k, largest batch that fits (32) 75.8/49.9; seq 4k, batch 1 12.5/11.1; seq 4k, largest batch
+    that fits (16) 75.8/50.3; seq 8k, batch 1 16.7/13.9; seq 8k, largest batch that fits (8) 75.8/50.8; seq 16k, batch 1 25.2/19.4;
+    seq 16k, largest batch that fits (4) 75.8/51.4; seq 32k, batch 1 42.1/29.9; seq 32k, largest batch that fits (2) 75.8/50.7.
+    Median seconds from launch to the end of step 1, base/head: seq 1k, batch 1 24.7/25.1; seq 1k, largest batch that fits
+    (32) 26.4/26.6; seq 2k, batch 1 24.7/24.9; seq 2k, largest batch that fits (32) 28.4/28.6; seq 4k, batch 1 24.5/25.0;
+    seq 4k, largest batch that fits (16) 29.1/28.6; seq 8k, batch 1 24.9/25.1; seq 8k, largest batch that fits (8) 30.0/29.4;
+    seq 16k, batch 1 26.1/26.4; seq 16k, largest batch that fits (4) 30.8/31.8; seq 32k, batch 1 29.1/29.5; seq 32k, largest
+    batch that fits (2) 32.6/32.8.'
+  points:
+  - label: seq 1k, batch 1
+    baseline: 2731.7
+    value: 2715.0
+  - label: seq 1k, largest batch that fits (32)
+    baseline: 16171.1
+    value: 16635.1
+  - label: seq 2k, batch 1
+    baseline: 5475.1
+    value: 5305.8
+  - label: seq 2k, largest batch that fits (32)
+    baseline: 15940.1
+    value: 16364.9
+  - label: seq 4k, batch 1
+    baseline: 10749.0
+    value: 10915.2
+  - label: seq 4k, largest batch that fits (16)
+    baseline: 14882.8
+    value: 15202.8
+  - label: seq 8k, batch 1
+    baseline: 12197.7
+    value: 12410.7
+  - label: seq 8k, largest batch that fits (8)
+    baseline: 13198.5
+    value: 13458.9
+  - label: seq 16k, batch 1
+    baseline: 10462.5
+    value: 10625.2
+  - label: seq 16k, largest batch that fits (4)
+    baseline: 10737.9
+    value: 10910.6
+  - label: seq 32k, batch 1
+    baseline: 7740.3
+    value: 7843.2
+  - label: seq 32k, largest batch that fits (2)
+    baseline: 7819.3
+    value: 7927.9
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -156,6 +200,8 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
 artifacts:
+  - "competition/opt_hf_h200_short_v2_result.json"
+  - "competition/experiments/supervised_head/short_h200_profiles.json"
   - "competition/opt_hf_h200_result.json"
   - "competition/opt_hf_baseline.json"
   - "competition/experiments/supervised_head/measurements.json"
@@ -165,6 +211,7 @@ artifacts:
   - "competition/experiments/supervised_head/flash_ce.json"
 agents: [{name: "Codex", model: "GPT-6"}]
 notes: >-
+  For this candidate, each cold H200 reproduction took 161.3 seconds on the base and 161.1 seconds on the candidate. The prior release spent 23.04 ms per step at 1024x1 and 22.73 ms at 2048x1 resolving the causal loss owner, as measured in separate 25-step launches on the same H200. An independent six-launch H200 diagnostic reproduced the remaining 2048x1 slowdown in the forward and backward stages. All twelve peak allocations matched the first H200 candidate exactly.
   The previous public release (36cc0d90) was measured on one H200 under Hugging Face Jobs. A clean 1024x1 reproduction including model and data preparation took 157.6 seconds on the base and 170.8 seconds on the candidate. The earlier pilot measurements below used H100 hardware.
   The second 100-step baseline launch measured 1953.85 tokens/s/GPU and 9.35 GiB peak allocated.
   The H100 pilots used seed 42, measuring from step 6. In the 16-step pilot with three repeats per side,
