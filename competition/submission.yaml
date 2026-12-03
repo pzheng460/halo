@@ -34,7 +34,7 @@ partner_tracks: []
 title: "Qwen3-4B LoRA SFT throughput and peak GPU memory"
 
 # What you changed, where, and why it is better. Anyone can read it once you push this file to your public fork.
-description: "Project only supervised predictions during Qwen3 LoRA training and score their BF16 logits with FlashAttention cross-entropy. The earlier checkpointed variant computes the loss in blocks of 1024 positions."
+description: "Project only supervised predictions during Qwen3 LoRA training and score their BF16 logits with FlashAttention cross-entropy. Resolve the model that owns the loss once per active model wrapper to avoid a recursive PEFT traversal on each training step."
 
 # The commit of whitecircle/halo's competition branch that your work starts from: 40 lowercase hex
 # characters. It has to be a Halo commit, not one of your own. setup.sh fills it in. Everything between it
@@ -58,7 +58,7 @@ run:
   config: "scripts/benchmarks/reference/configs/qwen3-4b-sft-lora-1gpu.yaml"
   gpus: 1           # GPUs it needs, 1 to 8, on one node
   hardware: "H200"
-  minutes: 3     # how long the command takes on that hardware
+  minutes: null     # how long the command takes on that hardware
 
 # ------------------------------------------------------------------------------------------------------------
 # 3. What you measured                                                                          (every track)
@@ -68,62 +68,18 @@ run:
 # and the same data. With a reference row, python scripts/benchmarks/reference/compare.py run measures both,
 # and compare.py report prints the block for this section (README, "Measuring an optimization").
 result:
-  metric: tokens per second per GPU, geometric mean over the reference row's points
-  unit: tokens/s/GPU
-  repeats: 3
-  seed: 42
-  baseline: 9687.1
-  value: 9654.8
-  conditions: 'reference row qwen3-4b-sft-lora-1gpu (scripts/benchmarks/reference/rows.yaml), 100 steps, one discarded warm-up
-    launch per side, 3 interleaved repeats per side, base a7d02b5d56f41fd53ab51a26f8fa7770c5405388, gain 0.9967 (-0.33%):
-    the geometric mean of the speedups of the 12 points both sides fit, a point within noise counted as 1.0 (seq 4k, batch
-    1; seq 8k, batch 1; seq 16k, batch 1; seq 32k, batch 1). Not measured: none. Checks passed on every repeat: finite_loss,
-    batch_digests, order, data, step1_loss, loss_band, loss_mean. Peak allocated GiB, base/head: seq 1k, batch 1 9.3/9.0;
-    seq 1k, largest batch that fits (32) 42.1/29.4; seq 2k, batch 1 10.4/9.7; seq 2k, largest batch that fits (32) 75.8/49.9;
-    seq 4k, batch 1 12.5/11.1; seq 4k, largest batch that fits (16) 75.8/50.3; seq 8k, batch 1 16.7/13.9; seq 8k, largest
-    batch that fits (8) 75.8/50.8; seq 16k, batch 1 25.2/19.4; seq 16k, largest batch that fits (4) 75.8/51.4; seq 32k, batch
-    1 42.1/29.9; seq 32k, largest batch that fits (2) 75.8/50.7. Median seconds from launch to the end of step 1, base/head:
-    seq 1k, batch 1 25.4/26.0; seq 1k, largest batch that fits (32) 26.9/26.8; seq 2k, batch 1 24.8/25.4; seq 2k, largest
-    batch that fits (32) 29.2/30.1; seq 4k, batch 1 25.4/25.8; seq 4k, largest batch that fits (16) 29.2/29.7; seq 8k, batch
-    1 25.7/25.3; seq 8k, largest batch that fits (8) 29.2/29.6; seq 16k, batch 1 25.9/26.6; seq 16k, largest batch that fits
-    (4) 30.9/30.8; seq 32k, batch 1 29.4/28.8; seq 32k, largest batch that fits (2) 32.8/33.1.'
-  points:
-  - label: seq 1k, batch 1
-    baseline: 2620.7
-    value: 2473.9
-  - label: seq 1k, largest batch that fits (32)
-    baseline: 16372.2
-    value: 16668.5
-  - label: seq 2k, batch 1
-    baseline: 5390.5
-    value: 4991.6
-  - label: seq 2k, largest batch that fits (32)
-    baseline: 16094.1
-    value: 16429.3
-  - label: seq 4k, batch 1
-    baseline: 10407.8
-    value: 9992.0
-  - label: seq 4k, largest batch that fits (16)
-    baseline: 15078.7
-    value: 15371.3
-  - label: seq 8k, batch 1
-    baseline: 12247.9
-    value: 12154.2
-  - label: seq 8k, largest batch that fits (8)
-    baseline: 13350.9
-    value: 13554.0
-  - label: seq 16k, batch 1
-    baseline: 10573.8
-    value: 10592.6
-  - label: seq 16k, largest batch that fits (4)
-    baseline: 10887.5
-    value: 11006.2
-  - label: seq 32k, batch 1
-    baseline: 7842.7
-    value: 7907.8
-  - label: seq 32k, largest batch that fits (2)
-    baseline: 7917.3
-    value: 8002.5
+  metric: ""        # what you measured, for example "tokens per second per GPU" or "task success"
+  unit: ""
+  baseline: null    # headline number WITHOUT your change (base commit, or the base model)
+  value: null       # the same WITH it
+  repeats: null     # how many times you measured each side. At least 3.
+  seed: null
+  conditions: ""    # anything else that fixes the measurement: batch size, context length, sampling settings
+  # Every point you measured, slowdowns included, and every point your category requires. A submission that
+  # leaves one out isn't judged. For SFT step time the required points are sequence lengths 1k, 2k, 4k, 8k,
+  # 16k and 32k, each at batch size 1 and at the largest batch that fits. Long-context work also needs 64k
+  # and 128k.
+  points: []        # - {label: "seq 4k, batch 1", baseline: 41200, value: 48900}
 
 # ------------------------------------------------------------------------------------------------------------
 # 4. Optimization tracks                                                                         (opt-* only)
@@ -175,14 +131,14 @@ partner:
 #   - One submission per track is judged for places, for the whole competition.
 #   - It is the last commit that your public fork holds at the cutoff on the branch competition/SUBMISSION.md
 #     names. An earlier commit is not judged, even if it performed better, so be careful with what you push
-#     last. Set final_review: true in that commit: it marks the version you hand in and makes `writeup`
+#     last. Set final_review: false in that commit: it marks the version you hand in and makes `writeup`
 #     required.
 #   - About every 30 minutes the competition's GitHub App reads the newest commit of each pushed branch and
 #     keeps the time it first saw it, so push your final version as soon as the work is done.
 #   - Before the cutoff, for the judged submission: publish your writeup (below), post on X for a
 #     post-training track (finetune.post), push your final code to your public fork, and make your HuggingFace
 #     model and datasets public. Push nothing after the cutoff, to GitHub or to HuggingFace.
-final_review: true
+final_review: false
 # TRAJECTORIES. Some tracks judge how you worked with coding agents and models. If you used agents and don't
 # submit your trajectories, you're not in those tracks. A submission without trajectories is still judged.
 # Trajectories are the session logs your agents saved while you worked, from your own harness too. Send only
@@ -194,8 +150,8 @@ final_review: true
 #      for example trajectories.tar.gz.
 trajectories: []
 builds_on: ["https://github.com/Dao-AILab/flash-attention/blob/v2.8.3.post1/flash_attn/ops/triton/cross_entropy.py"]
-writeup: "https://huggingface.co/spaces/RainXD/halo-qwen3-supervised-head"         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
-                    # without signing in. Required with final_review: true. Keep it online until results
+writeup: ""         # address of your writeup on your HuggingFace Space or on Lovable, open to anyone
+                    # without signing in. Required with final_review: false. Keep it online until results
                     # are out. Cover: what you did and why, method, results, how to
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
@@ -209,7 +165,7 @@ artifacts:
   - "competition/experiments/supervised_head/flash_ce.json"
 agents: [{name: "Codex", model: "GPT-6"}]
 notes: >-
-  The official single-H200 row ran under Hugging Face Jobs. A clean 1024x1 reproduction including model and data preparation took 157.6 seconds on the base and 170.8 seconds on the candidate. The earlier pilot measurements below used H100 hardware.
+  The previous public release (36cc0d90) was measured on one H200 under Hugging Face Jobs. A clean 1024x1 reproduction including model and data preparation took 157.6 seconds on the base and 170.8 seconds on the candidate. The earlier pilot measurements below used H100 hardware.
   The second 100-step baseline launch measured 1953.85 tokens/s/GPU and 9.35 GiB peak allocated.
   The H100 pilots used seed 42, measuring from step 6. In the 16-step pilot with three repeats per side,
   1024x1 went from 2760 to 2716 tokens/s and 9.35 to 9.29 GiB, and 8192x1 from 11526 to 11665 tokens/s and

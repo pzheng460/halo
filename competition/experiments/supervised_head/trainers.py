@@ -1,5 +1,7 @@
 """Single-GPU Qwen3 trainers that project and score supervised predictions."""
 
+from weakref import ref
+
 from competition.experiments.supervised_head.fast_loss import prepare_fast_loss, use_fast_loss
 from competition.experiments.supervised_head.projection import batch_projection_inputs
 from competition.experiments.supervised_head.tiled_loss import tiled_causal_loss
@@ -39,11 +41,22 @@ class TiledLossTrainer(SupervisedHeadTrainer):
 class FastLossTrainer(SupervisedHeadTrainer):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        causal = base_transformers_model(self.model)
-        self._fast_loss = prepare_fast_loss(causal, self.accelerator.device)
+        self._bind_fast_loss(self.model)
 
     def compute_loss(self, model, inputs, return_outputs=False, num_items_in_batch=None):
         if model.training and not return_outputs:
-            with use_fast_loss(base_transformers_model(model), self._fast_loss):
+            if self._loss_model() is not model:
+                self._bind_fast_loss(model)
+            with use_fast_loss(self._loss_owner(), self._fast_loss):
                 return super().compute_loss(model, inputs, return_outputs, num_items_in_batch)
         return super().compute_loss(model, inputs, return_outputs, num_items_in_batch)
+
+    def _bind_fast_loss(self, model):
+        # Unwrapping a PEFT model recursively visits every adapter twice. Resolve
+        # it when the caller changes models, outside the repeated minibatch path.
+        causal = base_transformers_model(model)
+        previous = getattr(self, "_loss_owner", None)
+        if previous is None or previous() is not causal:
+            self._fast_loss = prepare_fast_loss(causal, self.accelerator.device)
+            self._loss_owner = ref(causal)
+        self._loss_model = ref(model)
