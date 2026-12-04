@@ -156,6 +156,7 @@ writeup: ""         # address of your writeup on your HuggingFace Space or on Lo
                     # reproduce, third-party materials, your team lead (Team lead: @your-github-handle), and
                     # a "Platforms used" section.
 artifacts:
+  - "competition/experiments/hopper_adamw/short_context_h200.json"
   - "competition/opt_hf_h200_short_v2_result.json"
   - "competition/experiments/supervised_head/short_h200_profiles.json"
   - "competition/opt_hf_h200_result.json"
@@ -167,6 +168,8 @@ artifacts:
   - "competition/experiments/supervised_head/flash_ce.json"
 agents: [{name: "Codex", model: "GPT-6"}]
 notes: >-
+  An independent H200 crossover cycled through all six orders of upstream, version 2 and the candidate. Each arm ran six times after one discarded warm-up. At 2048x1 the measured candidate throughput was +12.94% relative to upstream Halo (5,363.3 to 6,057.5 tokens/s/GPU, noise margin 4.72%, outside noise) and +11.54% relative to version 2 (5,430.7 to 6,057.5 tokens/s/GPU, noise margin 2.83%, outside noise). Every recorded batch and token count matched. The official checks passed in both comparisons.
+  In the targeted H200 experiment, 2048x1 throughput changed from 6299.05 to 6984.87 tokens/s/GPU relative to upstream Halo (+10.89%). In a separate interleaved comparison on the same card it changed from 6261.80 to 7249.72 against the published version 2 runtime (+15.78%, within that comparison's 20.11% noise margin).
   For the preceding public version 2 (9a3a90fe), each cold H200 reproduction took 161.3 seconds on the base and 161.1 seconds on the candidate. The prior release spent 23.04 ms per step at 1024x1 and 22.73 ms at 2048x1 resolving the causal loss owner, as measured in separate 25-step launches on the same H200. An independent six-launch H200 diagnostic reproduced the remaining 2048x1 slowdown in the forward and backward stages. All twelve peak allocations matched the first H200 candidate exactly.
   The previous public release (36cc0d90) was measured on one H200 under Hugging Face Jobs. A clean 1024x1 reproduction including model and data preparation took 157.6 seconds on the base and 170.8 seconds on the candidate. The earlier pilot measurements below used H100 hardware.
   The second 100-step baseline launch measured 1953.85 tokens/s/GPU and 9.35 GiB peak allocated.
