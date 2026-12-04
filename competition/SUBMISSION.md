@@ -29,7 +29,7 @@ The candidate matched the first version’s peak allocation at all 12 points. An
 env HALO_QWEN3_FLASH_CE=1 python scripts/benchmarks/reference/compare.py measure qwen3-4b-sft-lora-1gpu --point 1024x1
 ```
 
-Allow 3 minutes for a cold reproduction. The complete reference job used the unmodified kit with the base commit in the manifest. The supported path is single-GPU BF16 Qwen3 SFT with finite logits. The scored code is `0e5a9dcdb48f434bede196a8439ced6e8f9d7289` on private branch `codex/short-v2`. The public submission branch is `codex/opt-hf`. [H200 job](https://huggingface.co/jobs/RainXD/6b117608eac0109646ac0896) · [FlashAttention cross-entropy](https://github.com/Dao-AILab/flash-attention/blob/v2.8.3.post1/flash_attn/ops/triton/cross_entropy.py).
+Allow 3 minutes for a cold reproduction. The complete reference job used the unmodified kit with the base commit in the manifest. The supported path is single-GPU BF16 Qwen3 SFT with finite logits. The scored code is `0e5a9dcdb48f434bede196a8439ced6e8f9d7289` on the public submission branch `codex/opt-hf`. [Public report](https://huggingface.co/spaces/RainXD/halo-qwen3-supervised-head) · [H200 job](https://huggingface.co/jobs/RainXD/6b117608eac0109646ac0896) · [FlashAttention cross-entropy](https://github.com/Dao-AILab/flash-attention/blob/v2.8.3.post1/flash_attn/ops/triton/cross_entropy.py).
 
 ## Acknowledgment
 
