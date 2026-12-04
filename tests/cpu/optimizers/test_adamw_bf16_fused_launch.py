@@ -21,7 +21,6 @@ from halo.optimizers.adamw_bf16 import (
     _ADAM_NUM_WARPS,
     _BLOCKS_PER_PROGRAM,
     _MAX_TENSORS_PER_LAUNCH,
-    _MULTI_TENSOR_LAUNCH_CAPABILITIES,
     _ROLE_ROWS,
     _ROW_FIRST_PROGRAM,
     _ROW_NUMEL,
@@ -74,7 +73,7 @@ from tests.common.adamw_bf16_reference import first_step_eager_mismatches
 print({_FIRST_STEP_MARKER!r} + "|".join(first_step_eager_mismatches()))
 """
 _TARGETS = tuple(GPUTarget("cuda", arch, 32) for arch in (90, 100, 103))
-# Hopper, the two Blackwell capabilities the multi-tensor launch is gated to, and two Blackwell ones outside it.
+# Hopper supports both launch widths. Two Blackwell capabilities group by default and two use single launches.
 _CAPABILITIES = ((9, 0), (10, 0), (10, 3), (11, 0), (12, 0))
 _LAYOUT_DEF = re.compile(r"^(#\w+) = (#ttg\.\w+<.*>)$", re.M)
 _TENSOR_OP = re.compile(r"^\s*(?:(%[\w.]+) = )?(\w+\.\w+)\b(.*)$")
@@ -101,9 +100,10 @@ _SPECIALIZATIONS = (
 )
 # sm103 compiles the multi-tensor launch of sm100 under another target string, so one cell builds it there.
 _COMPILED_CELLS = [
-    (*specialization, target)
+    (*specialization, target, width)
     for specialization in _SPECIALIZATIONS
     for target in _TARGETS
+    for width in ((1, _MAX_TENSORS_PER_LAUNCH) if target.arch == 90 else (_MAX_TENSORS_PER_LAUNCH,))
     if target.arch != 103 or specialization == _SPECIALIZATIONS[0]
 ]
 
@@ -124,6 +124,7 @@ class _CudaParameter(nn.Parameter):
 
 @pytest.fixture
 def capability(monkeypatch):
+    monkeypatch.delenv("HALO_ADAMW_BF16_HOPPER_MULTI_TENSOR", raising=False)
     _tensors_per_launch.cache_clear()
     yield lambda major_minor: monkeypatch.setattr(torch.cuda, "get_device_capability", lambda device: major_minor)
     _tensors_per_launch.cache_clear()
@@ -342,9 +343,13 @@ def test_fused_update_carries_its_param_step_scalars_and_seed():
 
 
 @pytest.mark.parametrize("major_minor", _CAPABILITIES, ids=lambda c: f"sm{c[0]}{c[1]}")
-def test_only_sm100_and_sm103_launch_many_tensors_at_once(capability, major_minor):
+@pytest.mark.parametrize("hopper_groups", [False, True])
+def test_launch_width_follows_capability_and_hopper_opt_in(capability, major_minor, hopper_groups, monkeypatch):
     capability(major_minor)
-    expected = _MAX_TENSORS_PER_LAUNCH if major_minor in {(10, 0), (10, 3)} else 1
+    if hopper_groups:
+        monkeypatch.setenv("HALO_ADAMW_BF16_HOPPER_MULTI_TENSOR", "1")
+    grouped = major_minor in {(10, 0), (10, 3)} or (major_minor == (9, 0) and hopper_groups)
+    expected = _MAX_TENSORS_PER_LAUNCH if grouped else 1
     assert _tensors_per_launch(torch.device("cuda", 0)) == expected
 
 
@@ -480,14 +485,15 @@ def test_a_changing_set_of_gradients_compiles_one_variant_per_specialization(mon
 
 
 @pytest.mark.parametrize(
-    ("grad_dtype", "has_scale", "divisible", "has_skip", "target"),
+    ("grad_dtype", "has_scale", "divisible", "has_skip", "target", "width"),
     _COMPILED_CELLS,
     ids=[
-        f"{g}-{'scale' if s else 'no_scale'}-{''.join(str(int(f)) for f in d)}-{'skip' if k else 'no_skip'}-sm{t.arch}"
-        for g, s, d, k, t in _COMPILED_CELLS
+        f"{g}-{'scale' if s else 'no_scale'}-{''.join(str(int(f)) for f in d)}-{'skip' if k else 'no_skip'}"
+        f"-sm{t.arch}-width{w}"
+        for g, s, d, k, t, w in _COMPILED_CELLS
     ],
 )
-def test_compiled_kernel_matches_a_lone_tensor_launch(grad_dtype, has_scale, divisible, has_skip, target):
+def test_compiled_kernel_matches_a_lone_tensor_launch(grad_dtype, has_scale, divisible, has_skip, target, width):
     """The PTX schedule may place ops around the table loads and block loop; the skip flag adds its one read and
     changes nothing else."""
     scale_ptr = "*fp32" if has_scale else f"*{grad_dtype}"
@@ -536,9 +542,7 @@ def test_compiled_kernel_matches_a_lone_tensor_launch(grad_dtype, has_scale, div
         {
             "HAS_GRAD_SCALE": has_scale,
             "HAS_SKIP": has_skip,
-            "TABLE_SIZE": _MAX_TENSORS_PER_LAUNCH
-            if divmod(target.arch, 10) in _MULTI_TENSOR_LAUNCH_CAPABILITIES
-            else 1,
+            "TABLE_SIZE": width,
             "BLOCKS_PER_PROGRAM": _BLOCKS_PER_PROGRAM,
             "BLOCK_SIZE": SR_BLOCK_SIZE,
             **specialization,
